@@ -1,28 +1,30 @@
-import Anthropic from "@anthropic-ai/sdk";
-
-const client = new Anthropic({
-  apiKey: process.env.CLAUDE_API_KEY,
-});
-
-const STYLE_DNA = `
-Ты - дизайнер в стиле PINK Y2K из Pinterest.
-Цвета: фон #FFE9F0, акцент #FF5CA8, текст #1A1A1A.
-Запрещено: синий, фиолетовый, скучный серый.
-Верни ТОЛЬКО готовый HTML код, без объяснений.
-`;
-
 export async function POST(req: Request) {
   const { name, service, price } = await req.json();
 
-  const msg = await client.messages.create({
-    model: "claude-haiku-4-5",
-    max_tokens: 4000,
-    system: STYLE_DNA,
-    messages: [{ 
-      role: "user", 
-      content: `Сделай сайт. Имя: ${name}. Услуга: ${service}. Цена: ${price} тг. Кнопка: Записаться в WhatsApp.` 
-    }],
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+    },
+    body: JSON.stringify({
+      model: "llama-3.3-70b-versatile",
+      messages: [
+        {
+          role: "user",
+          content: `Сделай красивый одностраничный сайт для девушки.
+          Имя: ${name}
+          Услуга: ${service}
+          Цена: ${price} тенге.
+          Стиль: розовый, эстетичный, как Pinterest, Coquette, с сердечками, красивый шрифт, кнопка "Записаться в WhatsApp".
+          Верни только HTML код, без лишних слов.`,
+        },
+      ],
+    }),
   });
 
-  return Response.json({ html: msg.content[0].text });
+  const data = await res.json();
+  const html = data.choices?.[0]?.message?.content || "";
+
+  return Response.json({ html });
 }
